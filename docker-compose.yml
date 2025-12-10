@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # Servicio de Base de Datos
+  db:
+    image: mysql:5.7
+    container_name: mym_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: mym_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      # Aquí buscamos si hay un script.sql en el backend para cargarlo automáticamente
+      # Si no hay, lo importaremos manualmente después.
+      - ./backend:/docker-entrypoint-initdb.d/source
+
+  # Gestor visual de Base de Datos (Opcional, pero muy útil)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: mym_pma
+    links:
+      - db
+    environment:
+      PMA_HOST: db
+    ports:
+      - "8080:80"
+
+  # Servicio de Backend (PHP)
+  backend:
+    build: ./backend
+    container_name: mym_backend
+    volumes:
+      - ./backend:/var/www/html
+    ports:
+      - "8000:80"
+    depends_on:
+      - db
+
+volumes:
+  db_data:
